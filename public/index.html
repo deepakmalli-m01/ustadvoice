@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UstadVoice — Hands-Free Mechanic Assistant</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </div>
+          <div>
+            <h1>UstadVoice</h1>
+            <p class="subtitle">Hands-Free Job Card &amp; Billing</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="themeToggleBtn" class="icon-pill" type="button" title="Switch Light / Dark theme" aria-label="Switch Light or Dark theme">
+            Dark
+          </button>
+          <button id="muteBtn" class="icon-pill" type="button" title="Toggle voice readback" aria-label="Toggle voice readback">
+            Sound On
+          </button>
+        </div>
+      </div>
+
+      <!-- Operational Guardrail Toggles -->
+      <div class="status-strip">
+        <button id="enginePill" class="pill pill-lavender" type="button" title="Check optional cloud AI key status">Checking engine…</button>
+        <button id="offlineToggle" class="pill pill-ok" type="button" title="Simulate workshop network drop">
+          ● Online
+        </button>
+        <button id="noiseToggle" class="pill pill-neutral" type="button" title="Simulate 85+ dB roadside noise">
+          Noise: Low
+        </button>
+      </div>
+    </header>
+
+    <!-- Spoken Reply / Live Transcript Banner -->
+    <section id="voiceBanner" class="voice-banner state-idle" aria-live="polite">
+      <div class="banner-meta">
+        <div class="banner-status-left">
+          <span id="stateBadge" class="state-badge state-idle">IDLE</span>
+          <span class="voice-wave" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </span>
+        </div>
+        <span id="confidenceText" class="confidence-text">Say "Hey Ustad" or tap mic</span>
+      </div>
+      <div id="heardLine" class="heard-line">Last heard: —</div>
+      <div id="replyLine" class="reply-line">Namaste Ustad! Bike number aur kaam bolo, main card bana dunga.</div>
+
+      <!-- 3-Second "Ruko" Cancel Guardrail Bar -->
+      <div id="cancelGuardrail" class="cancel-bar hidden">
+        <div class="cancel-text" id="cancelText">Sending final bill in 3s… Bolo "Ruko" to cancel</div>
+        <button id="cancelActionBtn" class="btn-danger" type="button">Ruko (Cancel)</button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="jobs" role="tab" aria-selected="true">
+        Active Jobs <span id="jobsCount" class="count-badge">0</span>
+      </button>
+      <button class="tab" data-tab="whatsapp" role="tab" aria-selected="false">
+        WhatsApp Outbox <span id="waCount" class="count-badge">0</span>
+      </button>
+      <button class="tab" data-tab="earnings" role="tab" aria-selected="false">
+        Earnings
+      </button>
+    </nav>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-content">
+      <!-- Tab 1: Active Jobs -->
+      <section id="tab-jobs" class="tab-panel active">
+        <div id="jobsList" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 2: WhatsApp Outbox -->
+      <section id="tab-whatsapp" class="tab-panel">
+        <div id="waList" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 3: Earnings -->
+      <section id="tab-earnings" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Today's Revenue</span>
+            <strong id="kpiRevenue" class="kpi-value">₹0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Billed Jobs</span>
+            <strong id="kpiBilled" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Open Pipeline</span>
+            <strong id="kpiPipeline" class="kpi-value">₹0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Queued Offline</span>
+            <strong id="kpiQueued" class="kpi-value">0</strong>
+          </div>
+        </div>
+        <div class="section-heading">Completed Bills</div>
+        <div id="billedList" class="card-stack"></div>
+        <div class="utility-row">
+          <button id="resetDemoBtn" class="btn-secondary" type="button">Reset Seed Demo Data</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Voice Flow Dock -->
+    <footer class="voice-dock">
+      <!-- Collapsible Simulate Voice Drawer -->
+      <div id="simDrawer" class="sim-drawer hidden">
+        <div class="sim-header">
+          <span>Simulate Hinglish Voice Input</span>
+          <button id="closeSimBtn" class="link-btn" type="button">Hide</button>
+        </div>
+        <div class="sim-chips">
+          <button class="chip" type="button" data-voice="Honda Activa MH-12-5599, Priya ji, front brake pad badalna hai dhai sau, engine oil saade chaar sau, labour teen sau. Estimate bhej do.">
+            1. Intake + Estimate (Hindi Numbers)
+          </button>
+          <button class="chip" type="button" data-voice="Activa 4321 mein clutch wire add karo 180, aur Sharma Auto ko ek piece bhejne bol do.">
+            2. Mid-Repair + Parts Order
+          </button>
+          <button class="chip" type="button" data-voice="Activa 4321 ka final bill bhej do">
+            3. Final Bill + UPI (3s Ruko Guardrail)
+          </button>
+          <button class="chip" type="button" data-voice="Activa mein mobiloil add karo">
+            4. Ambiguous Bike + Missing Price
+          </button>
+          <button class="chip" type="button" data-voice="Nahi, oil 450 nahi 500 karo">
+            5. Voice Correction (450 → 500)
+          </button>
+          <button class="chip" type="button" data-voice="Last entry undo karo">
+            6. Undo Last Entry
+          </button>
+          <button class="chip" type="button" data-voice="Aaj ka total kitna hua?">
+            7. Ask Today's Earnings
+          </button>
+          <button class="chip chip-warn" type="button" data-noise-sim="true">
+            8. Simulate Noisy Roadside Mishear (&lt;70%)
+          </button>
+        </div>
+        <form id="simForm" class="sim-form">
+          <input id="simInput" type="text" placeholder="Type Hinglish command (e.g. Ramesh ji 4321 or Haan)…" autocomplete="off" />
+          <button class="btn-primary" type="submit">Speak</button>
+        </form>
+      </div>
+
+      <div class="dock-controls">
+        <button id="toggleSimBtn" class="dock-side-btn" type="button">
+          Simulate Voice
+        </button>
+
+        <button id="micBtn" class="mic-btn state-idle" type="button" aria-label="Tap to speak">
+          <span class="mic-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </span>
+          <span id="micLabel" class="mic-label">TAP TO SPEAK</span>
+        </button>
+
+        <button id="wakeToggleBtn" class="dock-side-btn" type="button" title="Toggle continuous listening">
+          Auto: Off
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./nlp.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
